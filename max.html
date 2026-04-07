@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MAX AI</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #0f172a;
+      color: cyan;
+      text-align: center;
+      padding: 20px;
+    }
+
+    input, select {
+      padding: 10px;
+      margin: 10px;
+      width: 220px;
+      border-radius: 5px;
+      border: none;
+    }
+
+    button {
+      padding: 8px 15px;
+      margin: 5px;
+      background: #22c55e;
+      border: none;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .delete-btn {
+      background: red;
+    }
+
+    .clear-btn {
+      background: darkred;
+    }
+
+    .card {
+      margin-top: 15px;
+      padding: 10px;
+      background: #1e293b;
+      border-radius: 10px;
+    }
+
+    img {
+      margin-top: 10px;
+      border-radius: 10px;
+    }
+
+    #app {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <h2>🔐 Login</h2>
+  <input type="text" id="username" placeholder="Username"><br>
+  <input type="password" id="password" placeholder="Password"><br>
+  <button onclick="login()">Login</button>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+  <h1>👔 MAX AI 🎉</h1>
+  <button onclick="logout()">Logout</button>
+
+  <h3>📏 Measurements</h3>
+  <input type="number" id="chest" placeholder="Chest">
+  <input type="number" id="Neck" placeholder="Neck"><br>
+  <input type="number" id="waist" placeholder="Waist"><br>
+  <input type="number" id="shoulder" placeholder="Shoulder">
+
+  <h3>Style</h3>
+  <select id="style" onchange="updatePrice()">
+    <option value="">-- Choose Style --</option>
+    <option value="Agbada" data-price="15000">Agbada - ₦15000</option>
+    <option value="Senator" data-price="10000">Senator - ₦10000</option>
+    <option value="Buba" data-price="5000">Buba - ₦5000</option>
+    <option value="Shirt" data-price="5000">Shirt - ₦5000</option>
+    <option value="Dress" data-price="8000">Dress - ₦8000</option>
+  </select>
+
+  <h3 id="priceDisplay">Price: ₦0</h3>
+
+  <h3>Tailor</h3>
+  <select id="tailor">
+    <option value="">-- Choose Tailor --</option>
+    <option value="John Tailor">John Tailor ⭐4.5</option>
+    <option value="Maxwell Tailor">Maxwell Tailor ⭐5.0</option>
+    <option value="Lagos Stitch Hub">Lagos Stitch Hub ⭐4.7</option>
+    <option value="Classic Fit NG">Classic Fit NG ⭐4.3</option>
+  </select>
+
+  <h3>Upload Style Image</h3>
+  <input type="file" id="imageInput" accept="image/*"><br>
+  <img id="preview" width="150" style="display:none;">
+
+  <br><br>
+  <button onclick="saveData()">Save Order</button>
+
+  <br>
+  <button class="clear-btn" onclick="clearAll()">🗑️ Clear All Orders</button>
+
+  <div id="output"></div>
+
+</div>
+
+<script>
+let imageData = "";
+
+// LOGIN
+function login() {
+  let user = document.getElementById("username").value;
+  let pass = document.getElementById("password").value;
+
+  if (!user || !pass) {
+    alert("Enter username and password!");
+    return;
+  }
+
+  localStorage.setItem("user", user);
+  document.getElementById("login").style.display = "none";
+  document.getElementById("app").style.display = "block";
+
+  showData();
+}
+
+function logout() {
+  localStorage.removeItem("user");
+  location.reload();
+}
+
+// CHECK LOGIN
+if (localStorage.getItem("user")) {
+  document.getElementById("login").style.display = "none";
+  document.getElementById("app").style.display = "block";
+}
+
+// IMAGE UPLOAD
+document.getElementById("imageInput").addEventListener("change", function() {
+  let file = this.files[0];
+  let reader = new FileReader();
+
+  reader.onload = function(e) {
+    imageData = e.target.result;
+    let preview = document.getElementById("preview");
+    preview.src = imageData;
+    preview.style.display = "block";
+  };
+
+  if (file) reader.readAsDataURL(file);
+});
+
+// PRICE
+function updatePrice() {
+  let select = document.getElementById("style");
+  let price = select.options[select.selectedIndex].getAttribute("data-price") || 0;
+  document.getElementById("priceDisplay").innerText = "Price: ₦" + price;
+}
+
+// SAVE DATA
+function saveData() {
+  let chest = document.getElementById("chest").value;
+  let waist = document.getElementById("waist").value;
+  let shoulder = document.getElementById("shoulder").value;
+  let Neck = document.getElementById("Neck").value;
+
+  let styleSelect = document.getElementById("style");
+  let style = styleSelect.value;
+  let price = styleSelect.options[styleSelect.selectedIndex].getAttribute("data-price");
+
+  let tailor = document.getElementById("tailor").value;
+
+  if (!chest || !waist || !shoulder || !style || !tailor) {
+    alert("Please fill all required fields!");
+    return;
+  }
+
+  let newOrder = {
+    chest, waist, shoulder, Neck, style, price, tailor, image: imageData
+  };
+
+  let orders = JSON.parse(localStorage.getItem("orders")) || [];
+  orders.push(newOrder);
+
+  localStorage.setItem("orders", JSON.stringify(orders));
+
+  showData();
+}
+
+// DELETE ONE
+function deleteOrder(index) {
+  let orders = JSON.parse(localStorage.getItem("orders")) || [];
+  orders.splice(index, 1);
+  localStorage.setItem("orders", JSON.stringify(orders));
+  showData();
+}
+
+// CLEAR ALL
+function clearAll() {
+  if (confirm("Are you sure you want to delete all orders?")) {
+    localStorage.removeItem("orders");
+    showData();
+  }
+}
+
+// SHOW DATA
+function showData() {
+  let orders = JSON.parse(localStorage.getItem("orders")) || [];
+
+  let output = "";
+
+  orders.forEach((data, index) => {
+    output += `
+      <div class="card">
+        <h3>Order ${index + 1}</h3>
+        Chest: ${data.chest} <br>
+        Neck: ${data.Neck} <br>
+        Waist: ${data.waist} <br>
+        Shoulder: ${data.shoulder} <br>
+        Style: ${data.style} <br>
+        Tailor: ${data.tailor} <br>
+        Price: ₦${data.price}
+        ${data.image ? `<br><img src="${data.image}" width="120">` : ""}
+        <br>
+        <button class="delete-btn" onclick="deleteOrder(${index})">Delete</button>
+      </div>
+    `;
+  });
+
+  document.getElementById("output").innerHTML = output;
+}
+
+showData();
+</script>
+
+</body>
+</html>
